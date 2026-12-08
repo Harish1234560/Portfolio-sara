@@ -5,17 +5,21 @@ import { supabase } from '@/lib/supabase';
 import { SectionHeading } from '@/components/SectionHeading';
 import { Reveal } from '@/components/Reveal';
 
-type Status = 'idle' | 'sending' | 'success' | 'error';
+type Status = 'idle' | 'sending' | 'success' | 'error' | 'unavailable';
 
 export function Contact() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<Status>(supabase ? 'idle' : 'unavailable');
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
+    if (!supabase) {
+      setStatus('unavailable');
+      return;
+    }
     setStatus('sending');
     try {
       const { error } = await supabase
@@ -142,7 +146,7 @@ export function Contact() {
 
               <button
                 type="submit"
-                disabled={status === 'sending'}
+                disabled={status === 'sending' || !supabase}
                 className="btn-fill group inline-flex min-h-[48px] w-fit items-center justify-center gap-2.5 rounded-full bg-ivory-100 px-8 py-3.5 text-sm font-medium tracking-wide text-plum-900 transition-shadow duration-500 hover:shadow-lg hover:shadow-rose-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {status === 'sending' ? 'Sending...' : 'Send Message'}
@@ -161,6 +165,15 @@ export function Contact() {
                 {status === 'error' && (
                   <p className="flex items-center gap-2 text-sm text-rose-300">
                     <AlertCircle size={16} /> Something went wrong sending your message. Please try again or email me directly.
+                  </p>
+                )}
+                {status === 'unavailable' && (
+                  <p className="flex items-center gap-2 text-sm text-rose-200">
+                    <AlertCircle size={16} /> The contact form is not configured yet. Please email{' '}
+                    <a className="underline underline-offset-2" href={`mailto:${profile.email}`}>
+                      {profile.email}
+                    </a>
+                    .
                   </p>
                 )}
               </div>
